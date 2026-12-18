@@ -1,5 +1,6 @@
 """Check both the empty scaffold and an adopted project."""
 
+import re
 import unittest
 
 from tools.quality import registry
@@ -76,6 +77,25 @@ class QualityTest(unittest.TestCase):
         ):
             with self.subTest(other=other), self.assertRaises(ValueError):
                 validate(CONFIG, {other})
+
+    def test_client_guides_share_one_tool_policy(self):
+        from pathlib import Path
+
+        guide = Path("docs/agent-tools.md").resolve()
+        self.assertTrue(guide.is_file() and guide.read_text().strip())
+        for entry in (
+            "AGENTS.md",
+            "docs/agents.md",
+            ".agents/skills/unifyx-brief/SKILL.md",
+            ".claude/skills/unifyx-start/SKILL.md",
+        ):
+            with self.subTest(entry=entry):
+                path = Path(entry)
+                links = [
+                    (path.parent / link.split("#")[0]).resolve()
+                    for link in re.findall(r"\]\(([^)]+)\)", path.read_text())
+                ]
+                self.assertIn(guide, links)
 
     def test_agent_entry_points_and_review_permissions(self):
         from pathlib import Path

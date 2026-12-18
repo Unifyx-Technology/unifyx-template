@@ -2,6 +2,10 @@
 
 先读 [README](README.md)、[unifyx.toml](unifyx.toml) 与任务。根据 `mode` 区分模板和业务项目。`profile` 非 `base` 时，读取同名目录下的 `AGENTS.md`、`README.md`、`CHECKLIST.md`。核对目标路径沿途的局部指令。行业和组件规则只能增加约束。
 
+## 工具与权限
+
+按[工具与权限指南](docs/agent-tools.md)选择技能、核对授权和替代方法。先用项目已有能力。不得根据插件清单自动安装、联网或授予权限。禁用 `rm`、`git rm` 及绕过方式。保留他人改动，外部写入与高风险操作须在明确授权范围内进行。
+
 ## 代码地图
 
 | 任务 | 入口 |

@@ -81,6 +81,54 @@ class AgentFilesTest(unittest.TestCase):
             with self.subTest(agent=change), self.assertRaises(ValueError):
                 self.check({SUBAGENT: change})
 
+    def test_claude_reviewer_cannot_request_write_or_shell_access(self):
+        path = ".claude/agents/unifyx-reviewer.md"
+        review = (
+            "---\nname: unifyx-reviewer\ndescription: Review changes\n"
+            "tools: Read, Grep, Glob\n---\nCheck the supplied diff."
+        )
+        self.check({path: review})
+        for header in (
+            "tools: Read, Grep, Glob, Bash",
+            "tools: Read, Grep, Glob\ntools: Write",
+            "tools: Read, Grep, Glob\nhooks: {}",
+            "tools: Read, Grep, Glob\npermissionMode: bypassPermissions",
+            "tools: Read, Grep, Glob\nmcpServers: [external]",
+            "tools: Read, Grep, Glob\nname: other",
+        ):
+            with self.subTest(header=header), self.assertRaises(ValueError):
+                self.check(
+                    {path: review.replace("tools: Read, Grep, Glob", header)}
+                )
+
+    def test_claude_guide_remains_manual_without_implicit_permissions(self):
+        path = ".claude/skills/unifyx-start/SKILL.md"
+        guide = (
+            "---\nname: unifyx-start\ndescription: Brief\n"
+            "argument-hint: topic\ndisable-model-invocation: true\n---\nRead."
+        )
+        self.check({path: guide})
+        for value in (
+            "false",
+            "'true'",
+            "yes",
+            "on",
+            "true\nallowed-tools: Bash",
+            "true\nhooks: {}",
+        ):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.check({path: guide.replace("true", value)})
+
+    def test_claude_settings_must_not_hide_in_other_directories(self):
+        for name in (
+            ".claude/settings.json",
+            "tools/.claude/settings.json",
+            "tests/.claude/commands/run.md",
+            "tools/.CLAUDE/skills/brief/SKILL.md",
+        ):
+            with self.subTest(path=name), self.assertRaises(ValueError):
+                self.check({name: "{}"})
+
     def test_actions_cannot_chain_commands_or_run_at_setup(self):
         for change in (
             ACTION.replace('script = ""', 'script = "make test"'),

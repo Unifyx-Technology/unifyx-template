@@ -37,6 +37,8 @@ git status --short
 
 ### 升级 Agent 配置
 
+将[工具与权限指南](docs/agent-tools.md)和根指令、Agent 指南、两端导读技能一同迁移，核对四处相对引用。合并项目定制内容时，保留 Claude 导读的手动触发字段 `disable-model-invocation: true` 和审阅代理的只读工具集合。额外权限、钩子和个人设置不得混入这些入口。将组件内的 Claude 规则按路径归入根 `.claude/rules/`。
+
 在版本分支同步检查器、测试与 `requirements-dev.txt`，用 `make deps` 安装固定版本依赖。保留项目已有技能，按[共享技能与配置规范](<docs/unifyx-docs/工程规范/Agent 协作.md#接入与迁移>)逐项合并根目录配置，检查同名技能和相对路径。通用模板的 Codex 文件和导读元数据在项目模式下可按需选用。
 
 运行 `make check`。CI 会读取配置并核验字段、资源和权限。另行审查脚本、命令与数据访问范围，在目标客户端按[验证步骤](docs/agents.md#客户端与验证)检查加载结果。升级失败时恢复原配置、检查器和配套依赖。

@@ -87,6 +87,46 @@ def codex(path):
     )
 
 
+CLAUDE_REVIEWER = ".claude/agents/unifyx-reviewer.md"
+CLAUDE_GUIDE = ".claude/skills/unifyx-start/SKILL.md"
+
+
+class FrontmatterLoader(UniqueLoader):
+    def construct_scalar(self, node):
+        # YAML 1.1 also treats yes/on as booleans. Require portable spelling.
+        if node.tag == "tag:yaml.org,2002:bool" and node.value not in {
+            "true",
+            "false",
+        }:
+            raise ValueError("Use true or false")
+        return super().construct_scalar(node)
+
+
+def frontmatter(path):
+    header, fence, body = path.read_text(encoding="utf-8").partition("\n---\n")
+    if not fence or not header.startswith("---\n") or not body.strip():
+        return None
+    return yaml.load(header, Loader=FrontmatterLoader)
+
+
+def claude(path):
+    meta = frontmatter(path)
+    if str(path) == CLAUDE_REVIEWER:
+        return (
+            text_fields(meta, "name", "description", "tools")
+            and meta["name"] == path.stem
+            and {s.strip() for s in meta["tools"].split(",")}
+            == {"Read", "Grep", "Glob"}
+        )
+    return (
+        str(path) == CLAUDE_GUIDE
+        and isinstance(meta, dict)
+        and meta.pop("disable-model-invocation", None) is True
+        and text_fields(meta, "name", "description", "argument-hint")
+        and meta["name"] == path.parent.name
+    )
+
+
 def skill(path, paths):
     match = re.fullmatch(rf"\.agents/skills/({NAME})/(.+)", str(path))
     if not match or len(match[1]) > 64:
@@ -95,11 +135,7 @@ def skill(path, paths):
     if root not in paths:
         return False
     if match[2] == "SKILL.md":
-        doc = path.read_text(encoding="utf-8")
-        header, fence, body = doc.partition("\n---\n")
-        if not fence or not header.startswith("---\n") or not body.strip():
-            return False
-        meta = yaml.load(header, Loader=UniqueLoader)
+        meta = frontmatter(path)
         return (
             text_fields(meta, "name", "description")
             and meta["name"] == match[1]
@@ -129,7 +165,12 @@ def check_agent_file(path: Path, paths: set[str]) -> None:
     ):
         raise ValueError(f"Expected ordinary non-executable file: {path}")
     try:
-        valid = codex(path) if path.parts[0] == ".codex" else skill(path, paths)
+        if path.parts[0] == ".codex":
+            valid = codex(path)
+        elif path.parts[0] == ".claude":
+            valid = claude(path)
+        else:
+            valid = skill(path, paths)
         if valid:
             return
     except (ValueError, yaml.YAMLError, RecursionError):
