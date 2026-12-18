@@ -9,6 +9,8 @@ import tomllib
 from pathlib import Path
 from pathlib import PurePosixPath
 
+from tools.agent_files import CLAUDE_GUIDE
+from tools.agent_files import CLAUDE_REVIEWER
 from tools.agent_files import check_agent_file
 from tools.layout import GUIDES
 from tools.layout import ROOTS
@@ -20,7 +22,7 @@ from tools.scope import sensitive
 from tools.standards import DOCS
 
 STEPS = ("lint", "build", "test")
-AGENT_DIRS = {".codex", ".agent", ".agents"}
+AGENT_DIRS = {".codex", ".agent", ".agents", ".claude"}
 SCAFFOLD = {
     ".github",
     ".githooks",
@@ -143,7 +145,10 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
         file = Path(path)
         if any(p.casefold() in AGENT_DIRS for p in file.parts[1:]):
             raise ValueError(f"Nested agent configuration: {path!r}")
-        if first in {".codex", ".agents"}:
+        if first in {".codex", ".agents"} or path in {
+            CLAUDE_GUIDE,
+            CLAUDE_REVIEWER,
+        }:
             check_agent_file(file, paths)
             continue
         if first == "prompts" and (

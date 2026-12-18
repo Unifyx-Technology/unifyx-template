@@ -147,6 +147,14 @@ class RepositoryTest(unittest.TestCase):
         self.paths = {*ENTRIES, "docs/unifyx-docs"}
         Path("docs/unifyx-docs").mkdir(parents=True)
         write_files(ENTRIES)
+        Path(".claude/agents/unifyx-reviewer.md").write_text(
+            "---\nname: unifyx-reviewer\ndescription: Review\n"
+            "tools: Read, Grep, Glob\n---\nRead."
+        )
+        Path(".claude/skills/unifyx-start/SKILL.md").write_text(
+            "---\nname: unifyx-start\ndescription: Brief\n"
+            "argument-hint: topic\ndisable-model-invocation: true\n---\nRead."
+        )
         Path(".agents/skills/unifyx-brief/SKILL.md").write_text(
             "---\nname: unifyx-brief\ndescription: Summarise\n---\nRead."
         )
