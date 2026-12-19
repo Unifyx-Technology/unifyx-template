@@ -3,7 +3,7 @@
 if [ -z "$UNIFYX_SYNC" ] && [ "$1" = 0 ]; then
     unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_PREFIX
     python3 tools/standards.py latest || {
-        echo "主项目已合并，规范同步未完成，检查 docs/unifyx-docs 状态后运行 make docs-latest。" >&2
+        echo "主项目已合并。请检查规范和插件子模块状态后运行 python3 tools/standards.py latest。" >&2
         exit 1
     }
 fi

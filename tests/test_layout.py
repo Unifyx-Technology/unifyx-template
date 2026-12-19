@@ -8,11 +8,22 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools.layout import ENTRIES
+from tools.layout import check_entries
 from tools.quality import registry
 from tools.quality import run
 from tools.quality import validate
 
 BASE = {"mode": "template", "profile": "base"}
+PLUGIN_ROOT = "plugins/unifyx-plugins"
+PLUGIN_FILES = (
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json",
+    ".cursor-plugin/marketplace.json",
+    "plugins/unifyx-dev/.codex-plugin/plugin.json",
+    "plugins/unifyx-dev/.claude-plugin/plugin.json",
+    "plugins/unifyx-dev/.cursor-plugin/plugin.json",
+    "plugins/unifyx-dev/skills/unifyx-flow/SKILL.md",
+)
 
 
 def project(*paths):
@@ -144,8 +155,9 @@ class RepositoryTest(unittest.TestCase):
     def setUp(self):
         tmp = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(chdir(tmp))
-        self.paths = {*ENTRIES, "docs/unifyx-docs"}
-        Path("docs/unifyx-docs").mkdir(parents=True)
+        self.paths = {*ENTRIES, "docs/unifyx-docs", PLUGIN_ROOT}
+        write_files(["docs/unifyx-docs/.git", f"{PLUGIN_ROOT}/.git"])
+        write_files(Path(PLUGIN_ROOT, name) for name in PLUGIN_FILES)
         write_files(ENTRIES)
         Path(".claude/agents/unifyx-reviewer.md").write_text(
             "---\nname: unifyx-reviewer\ndescription: Review\n"
@@ -160,10 +172,16 @@ class RepositoryTest(unittest.TestCase):
         )
         Path("unifyx.toml").write_text('mode="template"\nprofile="base"\n')
 
-    def build(self):
+    def build(self, missing_pin=None):
         # Simulate only Git's index, including stale entries after a deletion.
         data = "\0".join(self.paths).encode()
-        with patch("tools.quality.subprocess.check_output", return_value=data):
+        with (
+            patch("tools.quality.subprocess.check_output", return_value=data),
+            patch(
+                "tools.layout.index_pin",
+                side_effect=lambda p: "" if str(p) == missing_pin else "a" * 40,
+            ),
+        ):
             run("build")
 
     def add_template_entries(self):
@@ -188,6 +206,7 @@ class RepositoryTest(unittest.TestCase):
             ".github/workflows/ci.yml",
             "tools/quality.py",
             "docs/unifyx-docs",
+            PLUGIN_ROOT,
         ):
             self.paths.discard(name)
             with (
@@ -196,6 +215,41 @@ class RepositoryTest(unittest.TestCase):
             ):
                 self.build()
             self.paths.add(name)
+
+    def test_both_submodules_require_real_gitlinks_and_checkouts(self):
+        self.add_template_entries()
+        with patch("tools.layout.index_pin", return_value="a" * 40):
+            check_entries(self.paths)
+        for name in ("docs/unifyx-docs", PLUGIN_ROOT):
+            with (
+                self.subTest(missing_pin=name),
+                self.assertRaisesRegex(ValueError, name),
+            ):
+                self.build(missing_pin=name)
+            gitfile = Path(name, ".git")
+            moved = gitfile.rename(gitfile.with_name("moved"))
+            with (
+                self.subTest(uninitialized=name),
+                self.assertRaisesRegex(ValueError, name),
+            ):
+                self.build()
+            moved.rename(gitfile)
+
+    def test_shared_workflow_requires_the_three_clients_and_one_skill(self):
+        self.add_template_entries()
+        for name in PLUGIN_FILES:
+            path = Path(PLUGIN_ROOT, name)
+            moved = path.rename(path.with_suffix(".original"))
+            with (
+                self.subTest(missing=path),
+                self.assertRaisesRegex(ValueError, str(path)),
+            ):
+                self.build()
+            moved.rename(path)
+        Path(PLUGIN_ROOT).rename("other-plugins")
+        Path(PLUGIN_ROOT).symlink_to("../other-plugins")
+        with self.assertRaisesRegex(ValueError, PLUGIN_ROOT):
+            self.build()
 
     def test_project_checks_entries_before_dispatch_in_the_component(self):
         Path("unifyx.toml").write_text(

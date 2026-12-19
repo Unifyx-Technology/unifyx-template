@@ -57,12 +57,9 @@ jobs:
           git show "$BASE_SHA:tools/pr_scope.py" > "$gate/tools/pr_scope.py"
           git show "$BASE_SHA:tools/scope.py" > "$gate/tools/scope.py"
           PYTHONPATH="$gate" python3 -P -B -m tools.pr_scope
-      - name: Verify tracked docs reference
+      - name: Verify and check out pinned standards and workflows
         run: |
-          git ls-files --stage -- docs/unifyx-docs | grep -q '^160000 ' || {
-            echo "::error::Run make setup in a working branch and commit the restored docs/unifyx-docs gitlink."
-            exit 1
-          }
+          python3 tools/standards.py verify
           python3 tools/standards.py init
       - name: Check branch, commit, PR title or tag
         if: matrix.check == 'lint'

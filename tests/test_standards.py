@@ -13,6 +13,7 @@ from unittest.mock import patch
 from tools import standards
 
 DOCS = "docs/unifyx-docs"
+PLUGINS = "plugins/unifyx-plugins"
 
 
 def git(*args: str, cwd: Path = Path(".")) -> str:
@@ -50,7 +51,11 @@ class StandardsTest(unittest.TestCase):
         for path in (self.upstream, self.project):
             git("init", "-b", "main", str(path), cwd=root)
         self.enterContext(chdir(self.project))
-        self.enterContext(patch.object(standards, "URL", str(self.upstream)))
+        self.enterContext(
+            patch.dict(
+                standards.SOURCES, {Path(DOCS): str(self.upstream)}, clear=True
+            )
+        )
         self.first = commit(self.upstream, "First")
         self.modules = Path(".gitmodules")
         self.modules.write_text(
@@ -69,6 +74,113 @@ class StandardsTest(unittest.TestCase):
             f"160000,{self.first},{DOCS}",
         )
         git("commit", "-m", "Pin")
+
+    def add_plugins(self) -> None:
+        self.plugins = self.project / PLUGINS
+        self.catalog = self.project.parent / "catalog"
+        git("init", "-b", "main", str(self.catalog))
+        self.plugin_pin = commit(self.catalog, "Plugin v1")
+        standards.SOURCES[Path(PLUGINS)] = str(self.catalog)
+        with self.modules.open("a", encoding="utf-8") as modules:
+            modules.write(
+                '[submodule "plugins"]\n'
+                f"  path = {PLUGINS}\n  url = {self.catalog}\n  branch = main\n"
+                f"  bootstrap = {self.plugin_pin}\n"
+            )
+        git("add", ".gitmodules")
+        git("commit", "-m", "Include plugins")
+
+    def test_verify_requires_both_pins_and_matching_bootstrap(self) -> None:
+        self.add_plugins()
+        git(
+            "config",
+            "-f",
+            ".gitmodules",
+            "submodule.docs.bootstrap",
+            self.first,
+        )
+        with self.assertRaisesRegex(RuntimeError, "docs/unifyx-docs"):
+            standards.verify_pins()
+        self.assertEqual(git("diff", "--cached", "--name-only"), "")
+        standards.sync("init")
+        standards.verify_pins()
+        git(
+            "config",
+            "-f",
+            ".gitmodules",
+            "submodule.plugins.bootstrap",
+            self.first,
+        )
+        with self.assertRaisesRegex(RuntimeError, "plugins/unifyx-plugins"):
+            standards.verify_pins()
+
+    def test_dual_bootstrap_preview_and_selective_restore(self) -> None:
+        self.add_plugins()
+        plugin_next = commit(self.catalog, "Plugin v2")
+        with patch("sys.argv", ["standards.py", "init"]):
+            self.assertEqual(standards.main(), 0)
+        self.assertEqual(
+            git("diff", "--cached", "--name-only"), f"{DOCS}\n{PLUGINS}"
+        )
+        self.assertEqual(
+            git("rev-parse", "HEAD", cwd=self.plugins), self.plugin_pin
+        )
+        git("commit", "-m", "Adopt both pins")
+        docs_next = commit(self.upstream, "Docs v2")
+        standards.sync("latest")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), docs_next)
+        self.assertEqual(
+            git("rev-parse", "HEAD", cwd=self.plugins), plugin_next
+        )
+        self.assertEqual(standards.index_pin(), self.first)
+        self.assertEqual(
+            standards.index_pin(standards.PLUGINS), self.plugin_pin
+        )
+        with patch(
+            "sys.argv", ["standards.py", "pinned", "--module", "plugins"]
+        ):
+            self.assertEqual(standards.main(), 0)
+        self.assertEqual(
+            git("rev-parse", "HEAD", cwd=self.plugins), self.plugin_pin
+        )
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), docs_next)
+        standards.sync("pinned")
+        self.assertEqual(git("status", "--porcelain"), "")
+
+    def test_plugin_bootstrap_required_before_staging_docs(self) -> None:
+        self.add_plugins()
+        key = "submodule.plugins.bootstrap"
+        git("config", "-f", ".gitmodules", "--unset", key)
+        with self.assertRaisesRegex(RuntimeError, key):
+            standards.sync("init")
+        self.assertEqual(git("diff", "--cached", "--name-only"), "")
+        self.assertFalse(self.docs.exists())
+        standards.sync("init", "docs")
+        self.assertEqual(git("rev-parse", f":{DOCS}"), self.first)
+        self.assertFalse(self.plugins.exists())
+
+    def test_plugin_preflight_protects_both_checkouts(self) -> None:
+        self.pin()
+        self.add_plugins()
+        git("config", "submodule.plugins.url", str(self.upstream))
+        with self.assertRaisesRegex(RuntimeError, "override"):
+            standards.sync("init")
+        self.assertFalse(self.docs.exists())
+        git("config", "--unset", "submodule.plugins.url")
+        standards.sync("init")
+        self.assertEqual(git("diff", "--cached", "--name-only"), PLUGINS)
+        commit(self.upstream, "Docs v2")
+        draft = self.plugins / "guide.md"
+        draft.write_text("Draft")
+        with self.assertRaisesRegex(RuntimeError, "local changes"):
+            standards.sync("latest")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
+        self.assertEqual(draft.read_text(), "Draft")
+        local = commit(self.plugins, "Local")
+        with self.assertRaisesRegex(RuntimeError, "local plugins commits"):
+            standards.sync("latest")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.plugins), local)
 
     def test_clone_preview_and_restore_index(self) -> None:
         self.pin()

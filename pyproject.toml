@@ -2,7 +2,7 @@
 target-version = "py313"
 line-length = 80
 indent-width = 4
-extend-exclude = ["docs/unifyx-docs"]
+extend-exclude = ["docs/unifyx-docs", "plugins/unifyx-plugins"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

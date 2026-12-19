@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 
 from tools.standards import DOCS
+from tools.standards import PLUGINS
+from tools.standards import index_pin
 
 ROOTS = {"apps", "services", "packages", "infra"}
 GUIDES = {"README.md", "AGENTS.md"}
@@ -49,10 +51,10 @@ ENTRIES = (
 )
 
 
-def check_entry(name: str, paths: set[str]) -> None:
+def check_entry(name: str, paths: set[str] | None = None) -> None:
     path = Path(name)
     if (
-        name not in paths
+        (paths is not None and name not in paths)
         or path.resolve() != path.absolute()
         or not path.is_file()
         or not path.read_text(encoding="utf-8").strip()
@@ -63,8 +65,23 @@ def check_entry(name: str, paths: set[str]) -> None:
 def check_entries(paths: set[str]) -> None:
     for name in ENTRIES:
         check_entry(name, paths)
-    if str(DOCS) not in paths or not DOCS.is_dir() or DOCS.is_symlink():
-        raise ValueError(f"Run make docs-init to initialize {DOCS}")
+    for root in (DOCS, PLUGINS):
+        if (
+            str(root) not in paths
+            or root.resolve() != root.absolute()
+            or not root.is_dir()
+            or not index_pin(root)
+        ):
+            raise ValueError(f"Run make setup to initialize {root}")
+        check_entry(str(root / ".git"))
+    # Only inspect the pinned distribution. Never install or execute plugins.
+    package = PLUGINS / "plugins/unifyx-dev"
+    for client in ("codex", "claude", "cursor"):
+        manifest = f".{client}-plugin"
+        market = ".agents/plugins" if client == "codex" else manifest
+        check_entry(str(PLUGINS / market / "marketplace.json"))
+        check_entry(str(package / manifest / "plugin.json"))
+    check_entry(str(package / "skills/unifyx-flow/SKILL.md"))
 
 
 def check_reserved(path: Path, profile: str) -> None:

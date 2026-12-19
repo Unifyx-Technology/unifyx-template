@@ -4,6 +4,20 @@
 
 接手任务先确认目标、授权路径、环境、数据和验收方法。按任务选择最少的工具。插件清单仅供选用，安装、登录、执行和对外写入分别核权。
 
+## Unifyx 研发工作流
+
+[unifyx-plugins](../plugins/unifyx-plugins/README.md) 是只读子模块。三个客户端共用 [unifyx-flow](../plugins/unifyx-plugins/plugins/unifyx-dev/skills/unifyx-flow/SKILL.md)，按任务读取规划、实现、缺陷、审阅或验证步骤。`make modules-init` 只检出规范与插件源码。构建和 CI 无需安装插件，客户端安装与启用须单独授权。
+
+| 客户端 | 已安装时的入口 |
+| --- | --- |
+| Codex | 从技能列表选用 `$unifyx-dev:unifyx-flow` |
+| Claude Code | 调用 `/unifyx-dev:unifyx-flow` |
+| Cursor | 在插件和技能列表确认来源后选择 `unifyx-flow` |
+
+例如，输入「只读复核 AC-01，重试后是否只生成一笔记录」。先核对被测版本、写入入口与最终记录数。若只有成功响应，将记录数标为未验证。不得自动转入修复、评论或合并。
+
+使用前核对[来源与版本](references.md#项目来源)。按目标文件选择[编码规范](unifyx-docs/编码规范/README.md)，行业检查由项目的 `profile` 追加。未启用插件时直接按[项目指令](../AGENTS.md)、[任务单](../examples/task.toml)与[交付记录](delivery.md)执行。工具不可用不会降低验收要求。
+
 ## 按任务选用
 
 | 任务 | 可选插件 | 使用边界与替代方法 |
@@ -16,7 +30,7 @@
 | 变更审阅 | `code-review` | 先产出本地意见。需要向 PR 发表评论时单独核权。也可把脱敏材料交给 `unifyx-reviewer` |
 | 简化实现 | `code-simplifier` | 限定已授权的差异，保持外部行为。也可手工去重，比较改动前后的同一组测试结果 |
 
-以上名称对应 `claude-plugins-official` 中的研发插件。以客户端实际列出的入口为准，插件可能提供技能、命令、子代理或 MCP 工具。核对来源、版本、维护者、脚本、钩子及数据去向后按需启用。缺少插件时沿用右栏方法，缺少授权时只做权限内的工作。
+本表名称对应 `claude-plugins-official` 中的研发插件。以客户端实际列出的入口为准，插件可能提供技能、命令、子代理或 MCP 工具。核对来源、版本、维护者、脚本、钩子及数据去向后按需启用。缺少插件时沿用右栏方法，缺少授权时只做权限内的工作。
 
 ## 可复用技能
 

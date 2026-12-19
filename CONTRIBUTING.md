@@ -29,11 +29,11 @@ git diff --stat "$BASE"
 git status --short
 ```
 
-`allowed_paths` 只接受精确相对文件和以斜杠结尾的目录。范围检查包含提交净差异、暂存、未暂存和未忽略的新文件，重命名检查两端。子模块按单一路径 `docs/unifyx-docs` 核对，其他项目文档逐文件核对。任务书里的命令仅供审查，不由检查器执行。检查不追踪已撤销的中间修改、不审查读操作或全部秘密，不能替代隔离环境和人工核权。依赖更新须纳入版本分支并通过三项 CI 和评审。
+`allowed_paths` 只接受精确相对文件和以斜杠结尾的目录。范围检查包含提交净差异、暂存、未暂存和未忽略的新文件，重命名检查两端。`docs/unifyx-docs` 和 `plugins/unifyx-plugins` 分别按一个路径核对，其他项目文档逐文件核对。任务书里的命令仅供审查，不由检查器执行。检查不追踪已撤销的中间修改、不审查读操作或全部秘密，不能替代隔离环境和人工核权。依赖更新须纳入版本分支并通过三项 CI 和评审。
 
 ## 初始化与迁移
 
-业务项目使用公司组织私有库。GitHub 模板生成的是独立快照。首次在版本分支运行 `make setup` 初始化工具和公司规范。若只有 `.gitmodules` 而缺失子模块指针，初始化会优先按 `.gitmodules` 中的 `submodule.docs.bootstrap` 恢复固定提交，没有该值时从官方主线恢复指针，并只暂存该路径。先检查 `git diff --cached --submodule=log`，再提交恢复项。新仓库单独配置 PR、必需检查和审批，平台设置不会随模板复制。
+业务项目使用公司组织私有库。GitHub 模板生成独立快照，分支保护和审批规则需在新仓库配置。首次在版本分支运行 `make setup` 准备开发环境并检出两个子模块。若快照缺失子模块指针，工具按 `.gitmodules` 中各自的 `bootstrap` 恢复并暂存。用 `git diff --cached --submodule=log` 核对后提交。
 
 ### 升级 Agent 配置
 
@@ -55,20 +55,31 @@ git status --short
 
 ## 规范更新
 
-| 操作 | 结果 |
-| --- | --- |
-| `make docs-init` | 初始化或检出父仓库索引锁定的子模块版本 |
-| `make docs-latest` | 更新到包含锁定提交的 `unifyx-docs/main`，无法快进时保留锁定版本，不自动暂存、提交或推送 |
-| `make sync` | 快进当前有跟踪关系的分支，再取最新规范。首次推送前可只运行上一条 |
-| `make follow-docs` | 可选。审阅 `.githooks/` 后启用本库 `git sync`、自动刷新、提交和推送前检查。存在其他钩子配置时先停下核对 |
-| `make docs-pinned` | 回到当前索引的指针。如果已经暂存了新指针，先核对暂存差异 |
-| `make forms` | 重新生成两份 Issue 与一份 PR，覆盖这三份输出。先检查工作区，定制应改生成逻辑或扩展清单 |
+规范和研发插件分别锁定到已验证的提交。操作前保护本地改动。工具会预检所选子模块，遇到来源异常、未保存的变更或额外文件时停止。
 
-普通 `git pull` 只有实际执行合并或快进时才触发已安装的 `post-merge`。主仓库已最新、采用 rebase 或只执行 fetch 时，使用 `git sync` 或 `make docs-latest`。新克隆不会自动启用钩子。若本机从未配置这两个键且由 `make follow-docs` 新建，停用时只撤销本库 `core.hooksPath` 和 `alias.sync` 的相应值。
+| 操作 | 两个子模块 | 仅规范 | 仅插件 |
+| --- | --- | --- | --- |
+| 初始化 | `make modules-init` | `make docs-init` | `make plugins-init` |
+| 预览上游主线 | `python3 tools/standards.py latest` | `make docs-latest` | `make plugins-latest` |
+| 恢复索引版本 | `python3 tools/standards.py pinned` | `make docs-pinned` | `make plugins-pinned` |
 
-在目标版本分支更新规范。核对 `git diff --submodule=log -- docs/unifyx-docs` 和许可证差异，发布新版模板时将 `.gitmodules` 中的 `submodule.docs.bootstrap` 同步为已验证的 Git 子模块 SHA，按需执行 `make forms`，运行检查后仅暂存需要采用的指针和表单。CI 使用提交的指针。Dependabot 每日检查子模块更新，采纳的变更随版本 PR 合入。若规范变更引起表单漂移，需同步生成物再通过检查。子模块存在本地修改或额外文件时脚本停止，先自行保护内容。
+`make sync` 先快进当前跟踪分支，再预览两个上游。预览不暂存或提交。审阅 `.githooks/` 后可用 `make follow-docs` 启用本库的 `git sync`、合并后刷新和提交、推送前检查。普通 `git pull` 未发生合并或快进时不会触发钩子。保留已有配置，停用时只撤销本工具新增的 `core.hooksPath` 和 `alias.sync`。
+
+### 采纳上游更新
+
+1. 在版本分支运行预览，用 `git diff --submodule=log` 检查提交、许可证与兼容性。Dependabot 的建议也按版本 PR 采纳。
+2. 按[子模块操作](docs/unifyx-docs/工程规范/仓库结构.md#子模块操作)同步指针与 `bootstrap`。例如，采纳已核验的插件更新时执行下列命令。
+3. 规范表单有变更时运行 `make forms`，核对生成的两份 Issue 表单和一份 PR 模板。运行 `make check`，核对暂存差异后提交。CI 校验两个指针及初始化版本的一致性。
+
+```sh
+git config -f .gitmodules submodule.plugins.bootstrap "$(git -C plugins/unifyx-plugins rev-parse HEAD)"
+git add .gitmodules plugins/unifyx-plugins
+git diff --cached --submodule=log
+```
 
 ## 继承和升级
+
+按[四库职责与更新](docs/unifyx-docs/工程规范/仓库结构.md#继承与更新)分别核对规范、模板和插件版本。共享工作流在插件库修改，项目仅维护[调用入口与手工步骤](docs/agent-tools.md#unifyx-研发工作流)。升级客户端插件不改变仓库指针，升级模板也不修改个人配置。
 
 `unifyx-template-erp` 保留 `unifyx-template` 的 Git 祖先。在干净的 ERP 版本分支上核对通用模板的增量。如果新增提交的版本与目标分支一致，可用 `git merge --no-ff --no-commit FETCH_HEAD` 检查差异。跨版本移植时按目标版本重新提交所需变更。保留 ERP 配置，重建表单并运行全套检查。无共同祖先时停止。不要强行合并无关历史。
 
@@ -78,7 +89,7 @@ git merge-base HEAD FETCH_HEAD
 # 确认共同祖先和待合入变更后再合并
 ```
 
-项目创建时记录来源仓库、模板提交号和 `git submodule status docs/unifyx-docs`。通用框架升级随目标版本的 PR 提交，按差异移植，不自动覆盖项目改动。
+项目创建时记录来源仓库、模板提交号和 `git submodule status` 中的两个提交。通用框架升级随目标版本的 PR 提交，按差异移植，不自动覆盖项目改动。
 
 ## 协作开发者
 
