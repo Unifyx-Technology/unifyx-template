@@ -57,7 +57,7 @@ class PRScopeTest(unittest.TestCase):
         self.assertEqual(self.check(BLOCK, base="HEAD"), 2)
         self.run_scope.assert_not_called()
 
-    def test_only_dependabot_and_only_docs(self):
+    def test_only_dependabot_and_one_existing_company_gitlink(self):
         prefix = f":160000 160000 {SHA} {'b' * 40} M".encode()
         update = prefix + b"\0docs/unifyx-docs\0"
         self.git.return_value = update
@@ -75,6 +75,10 @@ class PRScopeTest(unittest.TestCase):
             "HEAD",
             "--",
         )
+        plugins = prefix + b"\0plugins/unifyx-plugins\0"
+        self.git.return_value = plugins
+        self.assertEqual(self.check(None), 2)
+        self.assertEqual(self.check(None, "dependabot[bot]"), 0)
         for diff in (
             b"",
             prefix + b"\0docs\0",
@@ -84,6 +88,12 @@ class PRScopeTest(unittest.TestCase):
             update.replace(b"160000", b"100644"),
             update.replace(b"160000", b"120000", 1),
             update.replace(b" M", b" D"),
+            plugins + update,
+            plugins + prefix + b"\0.gitmodules\0",
+            plugins.replace(b"160000", b"100644", 1),
+            plugins.replace(b" M", b" A"),
+            prefix + b"\0plugins/unifyx-plugins/SKILL.md\0",
+            prefix + b"\0plugins/other\0",
         ):
             with self.subTest(diff=diff):
                 self.git.return_value = diff

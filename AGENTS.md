@@ -4,7 +4,7 @@
 
 ## 工具与权限
 
-按[工具与权限指南](docs/agent-tools.md)选择技能、核对授权和替代方法。可按需使用 [Unifyx 研发工作流](docs/agent-tools.md#unifyx-研发工作流)，验收依据和执行命令以目标项目为准。不得根据插件清单自动安装、联网或授予权限。禁用 `rm`、`git rm` 及绕过方式。保留他人改动，外部写入与高风险操作须在明确授权范围内进行。
+按[工具与权限指南](docs/agent-tools.md)选择技能、核对授权和替代方法。按任务查阅只读子模块中的 [Unifyx 研发工作流](plugins/unifyx-plugins/plugins/unifyx-dev/skills/unifyx-flow/SKILL.md)，验收依据和执行命令以目标项目为准。不得根据插件清单自动安装、联网或授予权限。禁用 `rm`、`git rm` 及绕过方式。保留他人改动，外部写入与高风险操作须在明确授权范围内进行。
 
 ## 代码地图
 
@@ -25,7 +25,7 @@
 
 | 用途 | 命令 |
 | --- | --- |
-| 查看与初始化 | `make help` 离线查看命令。获准后用 `make setup` 初始化工具和规范 |
+| 查看与初始化 | `make help` 离线查看命令。获准后用 `make setup` 初始化工具、规范与插件源码 |
 | 查询影响 | `make map`、`make impact BASE=起点SHA` |
 | 复核范围 | `make scope TASK=../task.toml BASE=起点SHA` |
 | 定向回归示例 | `.venv/bin/python -m unittest discover -s tests -p test_scope.py -v` |

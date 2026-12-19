@@ -2,4 +2,9 @@
 	path = docs/unifyx-docs
 	url = https://github.com/Unifyx-Technology/unifyx-docs.git
 	branch = main
-	bootstrap = 0b02e68e59afa4eddf85ba28bb747f9f1705759e
+	bootstrap = c0ad76c57f2b4330caa0b576c42cc94b96571b8e
+[submodule "plugins"]
+	path = plugins/unifyx-plugins
+	url = https://github.com/Unifyx-Technology/unifyx-plugins.git
+	branch = main
+	bootstrap = e0ce002c9a091d67fca24dd5b7ca1e36d063c5a2

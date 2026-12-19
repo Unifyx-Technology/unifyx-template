@@ -19,6 +19,21 @@ PROJECT = dict(
 
 
 class QualityTest(unittest.TestCase):
+    def test_plugins_are_one_read_only_gitlink(self):
+        links = {"docs/unifyx-docs", "plugins/unifyx-plugins"}
+        self.assertEqual([], validate(CONFIG, links))
+        for path in (
+            "plugins",
+            "plugins/README.md",
+            "plugins/unifyx-plugins/SKILL.md",
+            "plugins/unifyx-plugins/.agents/plugins/marketplace.json",
+            "plugins/other",
+        ):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                validate(CONFIG, links | {path})
+        with self.assertRaisesRegex(ValueError, "Invalid profile"):
+            registry(dict(CONFIG, profile="plugins"))
+
     def test_template_rejects_business_files_and_secrets(self):
         self.assertEqual(
             [],

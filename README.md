@@ -13,6 +13,7 @@
 | [packages/](packages/README.md) | 共享库、设计系统和接口契约 |
 | [infra/](infra/README.md) | 部署定义、环境编排与运维配置 |
 | [docs/](docs/README.md) | [需求](docs/spec.md)、[架构](docs/architecture.md)、[交付](docs/delivery.md)与只读的[公司规范](docs/unifyx-docs) |
+| [plugins/unifyx-plugins/](plugins/unifyx-plugins) | 跨客户端的只读研发工作流，检出源码不会启用插件 |
 | [AGENTS.md](AGENTS.md) | [客户端入口](docs/agents.md)、[研发工作流](docs/agent-tools.md#unifyx-研发工作流)、[技能与权限](docs/agent-tools.md)、[任务单](examples/task.toml)与[提示示例](prompts/README.md) |
 | [.agents/skills/](.agents/skills/) · [.codex/](.codex/) | [共享技能](.agents/skills/unifyx-brief/SKILL.md)、[Codex 审阅](docs/agents.md#codex-审阅)与手动检查 |
 | [tools/](tools/) · [tests/](tests/) | 工程工具及其回归测试 |
@@ -28,14 +29,14 @@ make setup
 make check
 ```
 
-当前为模板模式，仅验证工程基座和示例。从一个可交付组件开始，无需同时实现四类组件。接入业务前在 [unifyx.toml](unifyx.toml) 启用 `project`，登记组件及检查命令，按[初始化与迁移](CONTRIBUTING.md#初始化与迁移)核对规范指针和分支保护。
+当前为模板模式，仅验证工程基座和示例。从一个可交付组件开始，无需同时实现四类组件。接入业务前在 [unifyx.toml](unifyx.toml) 启用 `project`，登记组件及检查命令，按[初始化与迁移](CONTRIBUTING.md#初始化与迁移)核对两个子模块的指针和分支保护。
 
 ## 指令速查
 
 | 命令 | 用途 |
 | --- | --- |
 | `make help` 或 `make` | 离线查看全部命令及影响 |
-| `make setup` | 初始化规范和虚拟环境，可能联网并暂存补建的规范指针 |
+| `make setup` | 初始化规范、插件源码和开发环境。可能联网并暂存补建的子模块指针 |
 | `make map EXAMPLE=1` | 查看[订单示例](docs/architecture.md#组件依赖与变更影响)的依赖图 |
 | `make impact EXAMPLE=1 FILE=packages/contracts/order.json` | 查询契约调用方。去掉 `EXAMPLE=1` 查询当前项目 |
 | `make scope TASK=../task.toml BASE=起点SHA` | 按任务单和起点完整提交号检查变更范围 |

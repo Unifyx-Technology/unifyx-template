@@ -6,7 +6,7 @@
 
 ## Unifyx 研发工作流
 
-[unifyx-plugins](https://github.com/Unifyx-Technology/unifyx-plugins) 提供可选的 `unifyx-dev` 插件。三个客户端共用 `unifyx-flow`，按任务读取规划、实现、缺陷、审阅或验证步骤。项目不引入插件子模块，构建和 CI 无需安装插件。
+[unifyx-plugins](../plugins/unifyx-plugins/README.md) 是只读子模块。三个客户端共用 [unifyx-flow](../plugins/unifyx-plugins/plugins/unifyx-dev/skills/unifyx-flow/SKILL.md)，按任务读取规划、实现、缺陷、审阅或验证步骤。`make modules-init` 只检出规范与插件源码。构建和 CI 无需安装插件，客户端安装与启用须单独授权。
 
 | 客户端 | 已安装时的入口 |
 | --- | --- |

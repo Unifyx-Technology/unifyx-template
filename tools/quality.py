@@ -20,6 +20,7 @@ from tools.layout import check_entry
 from tools.layout import check_reserved
 from tools.scope import sensitive
 from tools.standards import DOCS
+from tools.standards import PLUGINS
 
 STEPS = ("lint", "build", "test")
 AGENT_DIRS = {".codex", ".agent", ".agents", ".claude"}
@@ -45,6 +46,7 @@ SCAFFOLD = {
     "pyproject.toml",
     "unifyx.toml",
     str(DOCS.parent),
+    str(PLUGINS.parent),
 }
 
 
@@ -137,11 +139,15 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
     for path in sorted(paths):
         if sensitive(path):
             raise ValueError(f"Restricted path: {path!r}")
+        first = path.split("/", 1)[0]
+        if first == str(PLUGINS.parent):
+            if path != str(PLUGINS):
+                raise ValueError(f"Only {PLUGINS} is allowed under plugins")
+            continue
         if path == str(DOCS.parent) or path.startswith(f"{DOCS}/"):
             raise ValueError(f"Expected a single submodule at {DOCS}: {path!r}")
         if path == str(DOCS):
             continue
-        first = path.split("/", 1)[0]
         file = Path(path)
         if any(p.casefold() in AGENT_DIRS for p in file.parts[1:]):
             raise ValueError(f"Nested agent configuration: {path!r}")
@@ -233,5 +239,10 @@ if __name__ == "__main__":
     parser.add_argument("step", choices=STEPS)
     try:
         run(parser.parse_args().step)
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
+    except (
+        ValueError,
+        RuntimeError,
+        OSError,
+        subprocess.SubprocessError,
+    ) as error:
         raise SystemExit(str(error)) from error
