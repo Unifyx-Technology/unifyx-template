@@ -70,6 +70,8 @@ git status --short
 
 ## 继承和升级
 
+按[四库职责与更新](docs/unifyx-docs/工程规范/仓库结构.md#继承与更新)分别核对规范、模板和插件版本。共享工作流在插件库修改，项目仅维护[调用入口与手工步骤](docs/agent-tools.md#unifyx-研发工作流)。升级客户端插件不改变仓库指针，升级模板也不修改个人配置。
+
 `unifyx-template-erp` 保留 `unifyx-template` 的 Git 祖先。在干净的 ERP 版本分支上核对通用模板的增量。如果新增提交的版本与目标分支一致，可用 `git merge --no-ff --no-commit FETCH_HEAD` 检查差异。跨版本移植时按目标版本重新提交所需变更。保留 ERP 配置，重建表单并运行全套检查。无共同祖先时停止。不要强行合并无关历史。
 
 ```sh
