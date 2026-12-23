@@ -25,6 +25,7 @@ register = "Lark 项目台账条目标识"
 [[component]]
 path = "services/orders"
 depends_on = []
+report = "build/junit.xml"
 lint = ["make", "lint"]
 build = ["make", "build"]
 test = ["make", "test"]
@@ -36,6 +37,8 @@ test = ["make", "test"]
 4. 用[任务单](../examples/task.toml)限定当次授权。组件登记和文件类型检查只能确认结构，评审时还需确认工具目录未混入产品代码、检查命令有效且用例覆盖实际风险。
 
 [结构检查](../tools/layout.py)要求保留公共入口。`docs/` 接受 Markdown、图表、常用图片和 PDF，`examples/` 接受 Markdown、TOML、JSON 和 YAML，`prompts/` 只放 Markdown。规范子模块单独维护。
+
+为每个组件登记测试报告路径，追加一份[本期交付登记](../examples/delivery.toml)。按[验收与交接](delivery.md)替换示例中的组件、用例和确认依据，执行 `make doctor`。
 
 ## 组件依赖与变更影响
 

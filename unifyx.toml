@@ -4,6 +4,8 @@ profile = "base"
 # owner = "@org/team"
 # register = "PROJECT-001"
 
+# 业务项目在独立表中登记当期 [delivery] 和 [[acceptance]]。
+# 见 examples/delivery.toml 和 docs/delivery.md。
 [plugins]
 profiles = ["base", "engineering"]
 # include = ["thermos"]
@@ -13,6 +15,7 @@ profiles = ["base", "engineering"]
 # [[component]]
 # path = "services/orders"
 # depends_on = []
+# report = "build/junit.xml"
 # lint = ["make", "lint"]
 # build = ["make", "build"]
 # test = ["make", "test"]
