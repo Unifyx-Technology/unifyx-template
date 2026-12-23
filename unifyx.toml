@@ -4,6 +4,10 @@ profile = "base"
 # owner = "@org/team"
 # register = "PROJECT-001"
 
+[plugins]
+profiles = ["base", "engineering"]
+# include = ["thermos"]
+
 # 组件路径为 apps、services、packages 或 infra 下的一级目录。
 # 命令在组件目录执行，替换为该组件实际支持的检查。
 # [[component]]
